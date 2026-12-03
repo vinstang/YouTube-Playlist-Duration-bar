@@ -126,14 +126,16 @@ const appendUiElement = (els: PlaylistElements): void => {
     }
 };
 
-// Legacy rows expose the duration through #text. Current rows render it as a
-// thumbnail badge (yt-lockup-view-model -> yt-thumbnail-badge-view-model).
+// Legacy rows expose the duration through #text. Current rows use either a
+// time-status overlay or a lockup thumbnail badge.
 const getDurationText = (item: Element): string => {
     const legacy = item.querySelector<HTMLElement>('#text');
     const legacyText = legacy?.textContent?.trim() ?? '';
     if (TIME_PATTERN.test(legacyText)) return legacyText;
 
-    const badges = item.querySelectorAll<HTMLElement>('yt-thumbnail-badge-view-model');
+    const badges = item.querySelectorAll(
+        'ytd-thumbnail-overlay-time-status-renderer .ytBadgeShapeText, yt-thumbnail-badge-view-model'
+    );
     for (const badge of badges) {
         const badgeText = badge.textContent?.trim() ?? '';
         if (TIME_PATTERN.test(badgeText)) return badgeText;

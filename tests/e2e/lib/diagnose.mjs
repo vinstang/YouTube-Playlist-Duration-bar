@@ -47,6 +47,9 @@ export const DIAGNOSE_STANDALONE = String.raw`(() => {
     const durationOf = (row) => {
         const legacy = row.querySelector('#text')?.textContent?.trim() ?? '';
         if (TIME.test(legacy)) return legacy;
+        const visibleBadge = row.querySelector('ytd-thumbnail-overlay-time-status-renderer badge-shape');
+        const visibleDuration = visibleBadge?.innerText?.trim() ?? '';
+        if (TIME.test(visibleDuration)) return visibleDuration;
         for (const badge of row.querySelectorAll('yt-thumbnail-badge-view-model')) {
             const text = badge.textContent?.trim() ?? '';
             if (TIME.test(text)) return text;
@@ -159,8 +162,16 @@ export const DIAGNOSE_PLAYING = String.raw`(() => {
     const video = document.querySelector('#page-manager > ytd-watch-flexy video.html5-main-video');
     const currentTime = Number.isFinite(video?.currentTime) ? Math.floor(video.currentTime) : 0;
     const durations = videoRows.map((row) => {
-        const text = row.querySelector('#text')?.textContent?.trim() ?? '';
-        return parseTime(text);
+        const visibleBadge = row.querySelector('ytd-thumbnail-overlay-time-status-renderer badge-shape');
+        const duration = parseTime(visibleBadge?.innerText);
+        if (duration !== null) return duration;
+
+        const badges = row.querySelectorAll('#text, yt-thumbnail-badge-view-model');
+        for (const badge of badges) {
+            const seconds = parseTime(badge.textContent);
+            if (seconds !== null) return seconds;
+        }
+        return null;
     });
     const totalSeconds = durations.reduce((sum, seconds) => sum + (seconds ?? 0), 0);
     const watchedSeconds = currentRowIndex >= 0

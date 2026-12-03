@@ -365,6 +365,7 @@ const audit = async () => {
         const samples = dedupePlaylists(sampleCandidates).slice(0, 3);
         for (let i = 0; i < samples.length; i += 1) {
             const playlist = samples[i];
+            const requireNonzeroTotal = PUBLIC_PLAYLISTS.some((fixture) => fixture.id === playlist.id);
             await open(page, playlist.url);
             await waitForBlock(page, '#duration-block-playlist', 10000);
 
@@ -395,7 +396,7 @@ const audit = async () => {
                 injected: false,
                 theme: {},
             }));
-            const playingResult = evaluatePlaying(playingDiag);
+            const playingResult = evaluatePlaying(playingDiag, { requireNonzeroTotal });
             const playingRow = {
                 label: `SPA watch: ${playlist.label}`,
                 url: watchHref,
@@ -441,7 +442,7 @@ const audit = async () => {
                     injected: false,
                     theme: {},
                 }));
-                const switchResult = evaluatePlaying(switchDiag);
+                const switchResult = evaluatePlaying(switchDiag, { requireNonzeroTotal });
                 if (!selected || switchDiag.currentRowIndex !== rowIndex) {
                     switchResult.flags.push(`VIDEO_ROW_${rowIndex + 1}_NOT_CURRENT`);
                 }

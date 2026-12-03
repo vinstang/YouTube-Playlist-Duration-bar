@@ -21,6 +21,13 @@ interface VideoTimeList {
 let activeVideo: HTMLVideoElement | null = null;
 let playbackInterval: ReturnType<typeof setInterval> | undefined;
 
+const TIME_PATTERN = /^\d{1,2}:\d{2}(:\d{2})?$/;
+const DURATION_SELECTOR = [
+    '#text',
+    'ytd-thumbnail-overlay-time-status-renderer .ytBadgeShapeText',
+    'yt-thumbnail-badge-view-model',
+].join(', ');
+
 const handlePlaybackChange = (): void => updateDurationPlaying();
 
 const bindPlaybackUpdates = (): void => {
@@ -127,6 +134,14 @@ const appendUiElement = (els: PlayingElements): void => {
     els.divCurrentBlock.appendChild(els.durationRemaining);
 };
 
+const getDurationText = (row: Element): string => {
+    for (const element of row.querySelectorAll(DURATION_SELECTOR)) {
+        const text = element.textContent?.trim() ?? '';
+        if (TIME_PATTERN.test(text)) return text;
+    }
+    return '00:00';
+};
+
 const getVideoTimeList = (): VideoTimeList => {
     const container = document.querySelector(
         '#page-manager > ytd-watch-flexy #playlist #items'
@@ -145,10 +160,7 @@ const getVideoTimeList = (): VideoTimeList => {
             isWatched = false;
         }
 
-        const videoTimeElement = video.querySelector<HTMLElement>('#text');
-        const ts = (!videoTimeElement || videoTimeElement.innerText === '')
-            ? '00:00'
-            : videoTimeElement.innerText.trim();
+        const ts = getDurationText(video);
 
         if (indexEl?.textContent?.trim() === '▶') {
             const split = splitDurationAtPlayhead(ts, currentTime);

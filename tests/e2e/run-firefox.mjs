@@ -224,7 +224,6 @@ const ensureVideoPlaybackAdvances = async (driver, timeout = 10000) => driver.ex
         return;
     }
 
-    video.muted = true;
     const startTime = video.currentTime;
     const startedAt = Date.now();
     const checkProgress = () => {
@@ -237,9 +236,18 @@ const ensureVideoPlaybackAdvances = async (driver, timeout = 10000) => driver.ex
         }
     };
 
-    video.play().then(checkProgress).catch((error) => {
-        done({ advanced: false, startTime, currentTime: video.currentTime, error: error.message });
-    });
+    const startPlayback = () => {
+        video.muted = true;
+        video.play().then(checkProgress).catch((error) => {
+            // YouTube can interrupt a play request while switching the media source.
+            if (error.name === 'AbortError' && Date.now() - startedAt < arguments[0]) {
+                setTimeout(startPlayback, 250);
+                return;
+            }
+            done({ advanced: false, startTime, currentTime: video.currentTime, error: error.message });
+        });
+    };
+    startPlayback();
 `, timeout);
 
 const waitForCurrentPanelRow = async (driver, target, timeout = 30000) => {
@@ -503,6 +511,7 @@ const audit = async () => {
 
         for (let i = 0; i < samples.length; i += 1) {
             const playlist = samples[i];
+            const requireNonzeroTotal = PUBLIC_PLAYLISTS.some((fixture) => fixture.id === playlist.id);
             await open(driver, playlist.url);
             await waitForBlock(driver, '#duration-block-playlist', 10000);
 
@@ -538,7 +547,7 @@ const audit = async () => {
             playingDiag.playbackAttempted = true;
             playingDiag.playbackAdvanced = playbackResult.advanced;
             playingDiag.playbackError = playbackResult.error ?? null;
-            const playingResult = evaluatePlaying(playingDiag);
+            const playingResult = evaluatePlaying(playingDiag, { requireNonzeroTotal });
             rows.push({
                 label: `SPA watch: ${playlist.label}`,
                 url: watchHref,
@@ -596,7 +605,7 @@ const audit = async () => {
                 switchDiag.playbackAttempted = true;
                 switchDiag.playbackAdvanced = playbackResult.advanced;
                 switchDiag.playbackError = playbackResult.error ?? null;
-                const switchResult = evaluatePlaying(switchDiag);
+                const switchResult = evaluatePlaying(switchDiag, { requireNonzeroTotal });
                 if (!selected || switchDiag.currentRowIndex !== rowIndex) {
                     switchResult.flags.push(`VIDEO_ROW_${rowIndex + 1}_NOT_CURRENT`);
                 }

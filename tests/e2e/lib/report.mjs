@@ -68,7 +68,7 @@ export const evaluateStandalone = (diag) => {
     };
 };
 
-export const evaluatePlaying = (diag) => {
+export const evaluatePlaying = (diag, { requireNonzeroTotal = false } = {}) => {
     const flags = [];
     if (diag.error) flags.push(`ERROR ${diag.error}`);
     if (!diag.injected) flags.push('NOT_INJECTED');
@@ -79,6 +79,9 @@ export const evaluatePlaying = (diag) => {
         flags.push(`VIDEO_NOT_PLAYING${diag.playbackError ? ` ${diag.playbackError}` : ''}`);
     }
 
+    if (requireNonzeroTotal && (!diag.expectedTotal || diag.expectedTotal === '0:00')) {
+        flags.push('NO_PARSED_DURATION');
+    }
     if (diag.expectedTotal && readTotal(diag.total) !== diag.expectedTotal) {
         flags.push(`TOTAL ${readTotal(diag.total)}!=${diag.expectedTotal}`);
     }
@@ -128,6 +131,7 @@ export const evaluatePlaying = (diag) => {
         flags,
         rows: diag.rows ?? null,
         total: readTotal(diag.total) || null,
+        expectedTotal: diag.expectedTotal ?? null,
         watched: diag.watched ?? null,
         remaining: uiRemaining || null,
         percent: diag.percent ?? null,
