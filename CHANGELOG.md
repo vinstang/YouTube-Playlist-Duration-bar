@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1] - 2026-12-04
+
+### Fixed
+- Playlist pages and watch-page playlist panels no longer show `0:00` when YouTube displays video durations in its newer thumbnail badges.
+
+---
+
 ## [1.0.0] - 2026-10-29
 
 ### Changed
